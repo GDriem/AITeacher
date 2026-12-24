@@ -69,6 +69,20 @@ La API escucha en `http://localhost:5080` mediante el perfil Development.
 `--migrate` aplica las migraciones y termina; el host normal nunca las aplica
 por sí solo. Cada módulo conserva su esquema e historial de migraciones.
 
+Para correr la misma imagen que se publica en Azure (`Dockerfile.azure`, React
+incluido) sin instalar el SDK, usar el perfil `app` de Compose. Aplica las
+migraciones con un servicio de una sola ejecución y luego levanta la API en
+`http://localhost:5080` con el proveedor de IA `mock`:
+
+```sh
+docker compose --profile app up -d --build
+```
+
+Login requiere `GOOGLE_CLIENT_ID` (y opcionalmente `AUTHOR_GOOGLE_SUBJECT`) en
+`backend/.env`, que no se versiona; el origen `http://localhost:5080` debe estar
+autorizado en el cliente OAuth. Sin el perfil, Compose sigue levantando solo
+PostgreSQL.
+
 - `GET /health`: vida del host, independiente de PostgreSQL.
 - `GET /health/ready`: conectividad PostgreSQL y migraciones aplicadas.
 - [Contrato OpenAPI](openapi.yaml): interfaz implementada, permisos y errores.

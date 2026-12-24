@@ -14,5 +14,38 @@ services:
       interval: 2s
       timeout: 3s
       retries: 20
+
+  # Perfil «app»: la misma imagen que se publica en Azure (Dockerfile.azure),
+  # con proveedor de IA mock. Uso: docker compose --profile app up -d --build
+  migrate:
+    profiles: [app]
+    image: aiteacher-api:local
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile.azure
+    command: ["--migrate"]
+    environment: &api-env
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=aiteacher;Username=aiteacher;Password=${POSTGRES_PASSWORD:-aiteacher-local}
+      Authentication__GoogleClientId: ${GOOGLE_CLIENT_ID:-}
+      Authentication__AuthorGoogleSubjects__0: ${AUTHOR_GOOGLE_SUBJECT:-}
+      AI__Voice__Enabled: "false"
+      AI__Capabilities__Tutor__Provider: ${AI_PROVIDER:-mock}
+      AI__Capabilities__Summary__Provider: ${AI_PROVIDER:-mock}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    profiles: [app]
+    image: aiteacher-api:local
+    environment: *api-env
+    ports:
+      - "127.0.0.1:5080:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
 volumes:
   postgres-data:
